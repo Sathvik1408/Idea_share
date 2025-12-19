@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1e40af" />
+    <meta name="description" content="Idea App - Share and collaborate on ideas" />
+    <title>💡 Idea App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        
+        body {
+            @apply bg-gradient-to-br from-slate-50 to-slate-100;
+        }
+        
+        .gradient-header {
+            background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+        }
+        
+        .btn-primary {
+            @apply px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-all duration-200 transform hover:scale-105;
+        }
+        
+        .btn-primary:disabled {
+            @apply bg-gray-400 hover:bg-gray-400 cursor-not-allowed hover:scale-100;
+        }
+        
+        .btn-secondary {
+            @apply px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-lg font-medium transition-all;
+        }
+        
+        .input-field {
+            @apply w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all;
+        }
+        
+        .card {
+            @apply bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow duration-300 border border-gray-100;
+        }
+        
+        .badge {
+            @apply inline-block px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-medium;
+        }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <!-- Header -->
+    <header class="gradient-header shadow-lg">
+        <div class="max-w-6xl mx-auto px-6 py-6 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="text-3xl">💡</div>
+                <h1 class="text-3xl font-bold text-white">Idea App</h1>
+            </div>
+            <div id="logoutContainer"></div>
+        </div>
+    </header>
+
+    <div id="root"></div>
+
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+
+        // Login Component
+        function LoginComponent() {
+            const [username, setUsername] = React.useState('');
+            const [password, setPassword] = React.useState('');
+            const [loading, setLoading] = React.useState(false);
+            const [error, setError] = React.useState('');
+            const [isRegister, setIsRegister] = React.useState(false);
+
+            const handleSubmit = async () => {
+                if (!username || !password) {
+                    setError('Please fill all fields');
+                    return;
+                }
+
+                setLoading(true);
+                setError('');
+
+                try {
+                    const endpoint = isRegister ? 'register' : 'login';
+                    const res = await fetch(`${API_URL}/${endpoint}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username, password })
+                    });
+
+                    const data = await res.json();
+
+                    if (!res.ok) {
+                        const errorMsg = data?.detail || data?.message || 'Authentication failed';
+                        const displayMsg = typeof errorMsg === 'string' ? errorMsg : JSON.stringify(errorMsg);
+                        throw new Error(displayMsg);
+                    }
+
+                    if (isRegister) {
+                        alert('Registration successful! Please login.');
+                        setIsRegister(false);
+                        setUsername('');
+                        setPassword('');
+                    } else {
+                        localStorage.setItem('token', data.access_token);
+                        localStorage.setItem('username', data.user_id);
+                        window.location.reload();
+                    }
+                } catch (err) {
+                    const errorMessage = err?.message || (typeof err === 'string' ? err : 'An error occurred');
+                    setError(errorMessage);
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            return React.createElement('div', { className: 'min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center px-4 py-12' },
+                React.createElement('div', { className: 'w-full max-w-md' },
+                    React.createElement('div', { className: 'bg-white rounded-2xl shadow-2xl p-8 border border-gray-100' },
+                        React.createElement('div', { className: 'text-center mb-8' },
+                            React.createElement('div', { className: 'text-5xl mb-4' }, '💡'),
+                            React.createElement('h2', { className: 'text-3xl font-bold text-gray-800 mb-2' }, isRegister ? 'Create Account' : 'Welcome Back'),
+                            React.createElement('p', { className: 'text-gray-600' }, isRegister ? 'Join our community' : 'Sign in to continue')
+                        ),
+                        error && React.createElement('div', { className: 'mb-4 p-4 bg-red-50 border border-red-200 rounded-lg' },
+                            React.createElement('p', { className: 'text-red-600 text-sm font-medium' }, '⚠️ ' + error)
+                        ),
+                        React.createElement('div', { className: 'space-y-4' },
+                            React.createElement('div', null,
+                                React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Username'),
+                                React.createElement('input', {
+                                    type: 'text',
+                                    placeholder: 'Enter your username',
+                                    value: username,
+                                    onChange: e => setUsername(e.target.value),
+                                    className: 'input-field'
+                                })
+                            ),
+                            React.createElement('div', null,
+                                React.createElement('label', { className: 'block text-sm font-medium text-gray-700 mb-2' }, 'Password'),
+                                React.createElement('input', {
+                                    type: 'password',
+                                    placeholder: 'Enter your password',
+                                    value: password,
+                                    onChange: e => setPassword(e.target.value),
+                                    onKeyPress: e => e.key === 'Enter' && handleSubmit(),
+                                    className: 'input-field'
+                                })
+                            ),
+                            React.createElement('button', {
+                                onClick: handleSubmit,
+                                disabled: loading,
+                                className: 'w-full btn-primary'
+                            }, loading ? '⏳ Processing...' : (isRegister ? 'Create Account' : 'Sign In'))
+                        ),
+                        React.createElement('div', { className: 'mt-6 pt-6 border-t border-gray-200' },
+                            React.createElement('p', { className: 'text-center text-sm text-gray-600' },
+                                isRegister ? 'Already have an account? ' : "Don't have an account? ",
+                                React.createElement('button', {
+                                    onClick: () => {
+                                        setIsRegister(!isRegister);
+                                        setError('');
+                                    },
+                                    className: 'text-blue-600 font-semibold hover:text-blue-700 transition-colors'
+                                }, isRegister ? 'Sign In' : 'Sign Up')
+                            )
+                        )
+                    )
+                )
+            );
+        }
+
+        // Upload Component
+        function UploadComponent() {
+            const [image, setImage] = React.useState(null);
+            const [category, setCategory] = React.useState('Medical');
+            const [description, setDescription] = React.useState('');
+            const [loading, setLoading] = React.useState(false);
+
+            const submit = async () => {
+                if (!image || !description) {
+                    alert('Please fill all fields');
+                    return;
+                }
+
+                setLoading(true);
+                const form = new FormData();
+                form.append('image', image);
+                form.append('category', category);
+                form.append('description', description);
+
+                try {
+                    const token = localStorage.getItem('token');
+                    const res = await fetch(`${API_URL}/posts`, {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${token}` },
+                        body: form
+                    });
+
+                    if (res.ok) {
+                        alert('✅ Uploaded successfully!');
+                        setImage(null);
+                        setCategory('Medical');
+                        setDescription('');
+                    } else {
+                        const data = await res.json();
+                        alert('Upload failed: ' + (data.detail || 'Unknown error'));
+                    }
+                } catch (error) {
+                    alert('Upload failed: ' + error.message);
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            return React.createElement('div', { className: 'w-full' },
+                React.createElement('div', { className: 'bg-white rounded-2xl shadow-lg p-12 border border-gray-200' },
+                    React.createElement('div', { className: 'flex items-center gap-4 mb-8' },
+                        React.createElement('div', { className: 'text-5xl' }, '📤'),
+                        React.createElement('div', null,
+                            React.createElement('h2', { className: 'text-4xl font-bold text-gray-800' }, 'Share Your Idea'),
+                            React.createElement('p', { className: 'text-gray-600 mt-1' }, 'Help others by sharing your innovative ideas')
+                        )
+                    ),
+                    React.createElement('div', { className: 'space-y-6' },
+                        React.createElement('div', null,
+                            React.createElement('label', { className: 'block text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2' }, 
+                                React.createElement('span', null, '📷'),
+                                'Choose Image'
+                            ),
+                            React.createElement('input', {
+                                type: 'file',
+                                onChange: e => setImage(e.target.files[0]),
+                                className: 'input-field cursor-pointer file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700'
+                            }),
+                            image && React.createElement('p', { className: 'text-sm text-green-600 mt-2' }, '✅ ' + image.name)
+                        ),
+                        React.createElement('div', { className: 'grid grid-cols-2 gap-6' },
+                            React.createElement('div', null,
+                                React.createElement('label', { className: 'block text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2' }, 
+                                    React.createElement('span', null, '🏷️'),
+                                    'Category'
+                                ),
+                                React.createElement('select', {
+                                    value: category,
+                                    onChange: e => setCategory(e.target.value),
+                                    className: 'input-field bg-white'
+                                },
+                                    React.createElement('option', null, 'Medical'),
+                                    React.createElement('option', null, 'Engineering'),
+                                    React.createElement('option', null, 'Research')
+                                )
+                            ),
+                            React.createElement('div', null,
+                                React.createElement('label', { className: 'block text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2' }, 
+                                    React.createElement('span', null, '✨'),
+                                    'Status'
+                                ),
+                                React.createElement('select', {
+                                    className: 'input-field bg-white'
+                                },
+                                    React.createElement('option', null, 'Active'),
+                                    React.createElement('option', null, 'In Progress'),
+                                    React.createElement('option', null, 'Completed')
+                                )
+                            )
+                        ),
+                        React.createElement('div', null,
+                            React.createElement('label', { className: 'block text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2' }, 
+                                React.createElement('span', null, '📝'),
+                                'Description'
+                            ),
+                            React.createElement('textarea', {
+                                placeholder: 'Describe your idea in detail... (max 500 characters)',
+                                value: description,
+                                onChange: e => description.length < 500 && setDescription(e.target.value),
+                                maxLength: 500,
+                                className: 'input-field min-h-32 resize-none'
+                            }),
+                            React.createElement('p', { className: 'text-xs text-gray-500 mt-1' }, description.length + '/500 characters')
+                        )
+                    ),
+                    React.createElement('button', {
+                        onClick: submit,
+                        disabled: loading || !image || !description,
+                        className: 'w-full btn-primary text-lg py-4 font-semibold'
+                    }, loading ? '⏳ Uploading...' : '🚀 Share This Idea')
+                )
+            );
+        }
+
+        // Feed Component - Enhanced
+        function FeedComponent() {
+            const [posts, setPosts] = React.useState([]);
+            const [search, setSearch] = React.useState('');
+            const [expandedPost, setExpandedPost] = React.useState(null);
+            const [contributions, setContributions] = React.useState({});
+            const [ideaForm, setIdeaForm] = React.useState({});
+
+            React.useEffect(() => {
+                fetch(`${API_URL}/posts?search=${search}`)
+                    .then(res => res.json())
+                    .then(data => setPosts(data || []))
+                    .catch(err => console.error(err));
+            }, [search]);
+
+            const loadContributions = async (postId) => {
+                try {
+                    const res = await fetch(`${API_URL}/contributions/${postId}`);
+                    const data = await res.json();
+                    setContributions(prev => ({ ...prev, [postId]: data || [] }));
+                } catch (err) {
+                    console.error('Error loading contributions:', err);
+                }
+            };
+
+            const togglePost = (postId) => {
+                if (expandedPost === postId) {
+                    setExpandedPost(null);
+                } else {
+                    setExpandedPost(postId);
+                    loadContributions(postId);
+                }
+            };
+
+            const submitContribution = async (postId) => {
+                const form = ideaForm[postId];
+                if (!form || !form.idea || !form.usage || !form.suggestion) {
+                    alert('Please fill all fields');
+                    return;
+                }
+
+                try {
+                    const token = localStorage.getItem('token');
+                    const res = await fetch(`${API_URL}/contribute`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            post_id: postId,
+                            idea: form.idea,
+                            usage: form.usage,
+                            suggestion: form.suggestion
+                        })
+                    });
+
+                    if (res.ok) {
+                        alert('✅ Contribution added!');
+                        setIdeaForm(prev => ({ ...prev, [postId]: {} }));
+                        await loadContributions(postId);
+                    }
+                } catch (error) {
+                    alert('Error: ' + error.message);
+                }
+            };
+
+            return React.createElement('div', { className: 'w-full' },
+                React.createElement('div', { className: 'mb-8' },
+                    React.createElement('div', { className: 'flex items-center gap-4 mb-6' },
+                        React.createElement('div', { className: 'text-5xl' }, '🔍'),
+                        React.createElement('div', null,
+                            React.createElement('h2', { className: 'text-4xl font-bold text-gray-800' }, 'Community Ideas'),
+                            React.createElement('p', { className: 'text-gray-600 mt-1' }, 'Explore and contribute to innovative ideas')
+                        )
+                    ),
+                    React.createElement('input', {
+                        type: 'text',
+                        placeholder: 'Search ideas by keywords, category, or author...',
+                        value: search,
+                        onChange: e => setSearch(e.target.value),
+                        className: 'input-field text-lg w-full'
+                    })
+                ),
+                posts.length === 0 ? 
+                React.createElement('div', { className: 'bg-white rounded-2xl shadow-lg p-16 text-center border border-gray-200' },
+                    React.createElement('div', { className: 'text-6xl mb-4' }, '🌟'),
+                    React.createElement('p', { className: 'text-2xl text-gray-600 font-semibold' }, 'No ideas found yet.'),
+                    React.createElement('p', { className: 'text-gray-500 mt-2' }, 'Be the first to share your innovative idea!')
+                ) :
+                React.createElement('div', { className: 'space-y-4' },
+                    posts.map(p => React.createElement('div', {
+                        key: p.id,
+                        className: `card overflow-hidden transition-all cursor-pointer ${expandedPost === p.id ? 'ring-2 ring-blue-500' : ''}`,
+                        onClick: () => togglePost(p.id)
+                    },
+                        React.createElement('div', { className: 'p-6' },
+                            React.createElement('div', { className: 'flex items-start gap-4 mb-4' },
+                                p.image && React.createElement('img', {
+                                    src: `${API_URL}/${p.image}`,
+                                    className: 'w-32 h-32 object-cover rounded-lg shadow-md'
+                                }),
+                                React.createElement('div', { className: 'flex-1' },
+                                    React.createElement('div', { className: 'flex items-center gap-2 mb-2' },
+                                        React.createElement('span', { className: 'badge' }, p.category)
+                                    ),
+                                    React.createElement('p', { className: 'text-gray-900 font-semibold text-lg mb-2 line-clamp-2' }, p.description),
+                                    React.createElement('p', { className: 'text-sm text-gray-500' }, '👤 By: ' + p.username)
+                                )
+                            )
+                        ),
+                        expandedPost === p.id && React.createElement('div', { className: 'px-6 pb-6 border-t border-gray-100' },
+                            React.createElement('div', { className: 'mb-6' },
+                                React.createElement('h3', { className: 'text-lg font-bold text-gray-800 mb-4 flex items-center gap-2' },
+                                    React.createElement('span', null, '💬'),
+                                    'Contributions (' + (contributions[p.id] || []).length + ')'
+                                ),
+                                (contributions[p.id] || []).length > 0 ?
+                                React.createElement('div', { className: 'space-y-3' },
+                                    (contributions[p.id] || []).map((c, idx) =>
+                                        React.createElement('div', { key: idx, className: 'bg-gradient-to-r from-blue-50 to-indigo-50 p-4 rounded-lg border border-blue-100' },
+                                            React.createElement('p', { className: 'mb-2' },
+                                                React.createElement('span', { className: 'font-semibold text-blue-600' }, '💡 Idea: '),
+                                                React.createElement('span', { className: 'text-gray-800' }, c.idea)
+                                            ),
+                                            React.createElement('p', { className: 'mb-2' },
+                                                React.createElement('span', { className: 'font-semibold text-green-600' }, '🔧 Usage: '),
+                                                React.createElement('span', { className: 'text-gray-800' }, c.usage)
+                                            ),
+                                            React.createElement('p', { className: 'mb-2' },
+                                                React.createElement('span', { className: 'font-semibold text-purple-600' }, '✨ Suggestion: '),
+                                                React.createElement('span', { className: 'text-gray-800' }, c.suggestion)
+                                            ),
+                                            React.createElement('p', { className: 'text-xs text-gray-500 mt-2' }, '—' + c.username)
+                                        )
+                                    )
+                                ) : React.createElement('p', { className: 'text-gray-500 text-center py-4' }, 'No contributions yet. Be the first!')
+                            ),
+                            React.createElement('div', { className: 'bg-blue-50 border border-blue-100 rounded-lg p-4' },
+                                React.createElement('h4', { className: 'font-bold text-gray-800 mb-4 flex items-center gap-2' },
+                                    React.createElement('span', null, '➕'),
+                                    'Add Your Contribution'
+                                ),
+                                React.createElement('div', { className: 'space-y-3' },
+                                    React.createElement('textarea', {
+                                        placeholder: 'Your innovative idea...',
+                                        value: ideaForm[p.id]?.idea || '',
+                                        onChange: e => setIdeaForm(prev => ({
+                                            ...prev,
+                                            [p.id]: { ...prev[p.id], idea: e.target.value }
+                                        })),
+                                        onClick: e => e.stopPropagation(),
+                                        className: 'input-field min-h-20'
+                                    }),
+                                    React.createElement('textarea', {
+                                        placeholder: 'How can it be used?',
+                                        value: ideaForm[p.id]?.usage || '',
+                                        onChange: e => setIdeaForm(prev => ({
+                                            ...prev,
+                                            [p.id]: { ...prev[p.id], usage: e.target.value }
+                                        })),
+                                        onClick: e => e.stopPropagation(),
+                                        className: 'input-field min-h-20'
+                                    }),
+                                    React.createElement('textarea', {
+                                        placeholder: 'Your suggestions for improvement...',
+                                        value: ideaForm[p.id]?.suggestion || '',
+                                        onChange: e => setIdeaForm(prev => ({
+                                            ...prev,
+                                            [p.id]: { ...prev[p.id], suggestion: e.target.value }
+                                        })),
+                                        onClick: e => e.stopPropagation(),
+                                        className: 'input-field min-h-20'
+                                    }),
+                                    React.createElement('button', {
+                                        onClick: (e) => {
+                                            e.stopPropagation();
+                                            submitContribution(p.id);
+                                        },
+                                        className: 'w-full btn-primary'
+                                    }, '✅ Submit Contribution')
+                                )
+                            )
+                        )
+                    ))
+                )
+            );
+        }
+
+        // Main App Component
+        function App() {
+            const [isLoggedIn, setIsLoggedIn] = React.useState(!!localStorage.getItem('token'));
+            const [currentPage, setCurrentPage] = React.useState('feed');
+
+            const handleLogout = () => {
+                localStorage.removeItem('token');
+                localStorage.removeItem('username');
+                setIsLoggedIn(false);
+                window.location.reload();
+            };
+
+            if (!isLoggedIn) {
+                return React.createElement(LoginComponent);
+            }
+
+            return React.createElement('div', { className: 'min-h-screen bg-slate-50' },
+                // Header with tabs
+                React.createElement('header', { className: 'gradient-header shadow-lg sticky top-0 z-50' },
+                    React.createElement('div', { className: 'max-w-6xl mx-auto px-6 py-6' },
+                        React.createElement('div', { className: 'flex justify-between items-center mb-6' },
+                            React.createElement('div', { className: 'flex items-center gap-3' },
+                                React.createElement('div', { className: 'text-3xl' }, '💡'),
+                                React.createElement('h1', { className: 'text-3xl font-bold text-white' }, 'Idea App')
+                            ),
+                            React.createElement('button', {
+                                onClick: handleLogout,
+                                className: 'px-6 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg font-medium transition-all transform hover:scale-105 shadow-md'
+                            }, '🚪 Logout')
+                        ),
+                        // Tab Navigation
+                        React.createElement('div', { className: 'flex gap-4 border-b border-blue-400/30' },
+                            React.createElement('button', {
+                                onClick: () => setCurrentPage('feed'),
+                                className: `px-6 py-3 font-semibold transition-all ${currentPage === 'feed' 
+                                    ? 'text-white border-b-2 border-white' 
+                                    : 'text-blue-100 hover:text-white'}`
+                            }, '🔍 Browse Ideas'),
+                            React.createElement('button', {
+                                onClick: () => setCurrentPage('upload'),
+                                className: `px-6 py-3 font-semibold transition-all ${currentPage === 'upload' 
+                                    ? 'text-white border-b-2 border-white' 
+                                    : 'text-blue-100 hover:text-white'}`
+                            }, '📤 Share Your Idea')
+                        )
+                    )
+                ),
+
+                // Page Content
+                React.createElement('div', { className: 'max-w-6xl mx-auto px-6 py-8' },
+                    currentPage === 'feed' ? React.createElement(FeedComponent) : React.createElement(UploadComponent)
+                )
+            );
+        }
+
+        // Render
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(React.createElement(App));
+    </script>
+</body>
+</html>
